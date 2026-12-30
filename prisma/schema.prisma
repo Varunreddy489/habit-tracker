@@ -1,0 +1,133 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+  url      = env("DATABASE_URL")
+}
+
+model Habit {
+  id          String             @id @default(cuid())
+  name        String
+  description String             @default("")
+  category    String             @default("General")
+  color       String             @default("#2563eb")
+  icon        String             @default("circle")
+  scheduleType String            @default("DAILY")
+  weeklyTarget Int               @default(1)
+  startDate    DateTime
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  archivedAt   DateTime?
+  schedules    HabitSchedule[]
+  completions  Completion[]
+  pauses       PauseHistory[]
+}
+
+model HabitSchedule {
+  id            String   @id @default(cuid())
+  habitId       String
+  dayOfWeek     Int?
+  effectiveFrom DateTime
+  effectiveTo   DateTime?
+  habit         Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@index([habitId, effectiveFrom])
+}
+
+model Completion {
+  id          String   @id @default(cuid())
+  habitId     String
+  date        DateTime
+  completedAt DateTime @default(now())
+  habit       Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@unique([habitId, date])
+  @@index([date])
+}
+
+model PauseHistory {
+  id        String   @id @default(cuid())
+  habitId   String
+  startDate DateTime
+  endDate   DateTime?
+  habit     Habit    @relation(fields: [habitId], references: [id], onDelete: Cascade)
+
+  @@index([habitId, startDate])
+}
+
+model Settings {
+  id          String   @id @default("default")
+  timezone    String   @default("UTC")
+  theme       String   @default("dark")
+  weekStartsOn Int     @default(1)
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+}
+
+model ExclusiveTracker {
+  id        String                 @id @default(cuid())
+  name      String
+  startDate DateTime
+  color     String                 @default("#2563eb")
+  createdAt DateTime               @default(now())
+  updatedAt DateTime               @updatedAt
+  entries   ExclusiveTrackerEntry[]
+}
+
+model ExclusiveTrackerEntry {
+  id        String   @id @default(cuid())
+  trackerId String
+  date      DateTime
+  completed Boolean  @default(false)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  tracker   ExclusiveTracker @relation(fields: [trackerId], references: [id], onDelete: Cascade)
+
+  @@unique([trackerId, date])
+  @@index([trackerId, date])
+}
+
+enum TodoPriority {
+  LOW
+  MEDIUM
+  HIGH
+  URGENT
+}
+
+enum TodoStatus {
+  PENDING
+  IN_PROGRESS
+  COMPLETED
+}
+
+enum TodoCategory {
+  PERSONAL
+  WORK
+  LEARNING
+  HEALTH
+  OTHER
+}
+
+model Todo {
+  id          String       @id @default(cuid())
+  title       String
+  description String       @default("")
+  priority    TodoPriority @default(MEDIUM)
+  status      TodoStatus   @default(PENDING)
+  category    TodoCategory @default(PERSONAL)
+  dueDate     String?
+  dueTime     String?
+  completedAt DateTime?
+  createdAt   DateTime     @default(now())
+  updatedAt   DateTime     @default(now()) @updatedAt
+
+  @@index([status, dueDate])
+  @@index([priority])
+  @@index([category])
+  @@index([completedAt])
+}
